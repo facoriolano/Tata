@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8" />
+    <title>Plano de Investimento - Empresa Fictícia</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #111827;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --accent: #22c55e;
+            --border: #1f2937;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+            background: linear-gradient(180deg, #0b1220 0%, #0f172a 50%, #0b1220 100%);
+            color: var(--text);
+            padding: 24px;
+        }
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+        .card {
+            background: rgba(17,24,39,0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+        h1, h2 {
+            margin: 0 0 12px;
+            line-height: 1.25;
+        }
+        h1 { font-size: 1.6rem; }
+        h2 { font-size: 1.2rem; color: var(--muted); font-weight: 600; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .metric {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            background: #0b1220;
+        }
+        .metric .label { color: var(--muted); font-size: 0.85rem; }
+        .metric .value { font-size: 1.25rem; margin-top: 6px; }
+        .legend {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .swatch {
+            width: 14px; height: 14px; border-radius: 4px; border: 1px solid #111827;
+        }
+        .table {
+            margin-top: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .table-header, .table-row {
+            display: grid;
+            grid-template-columns: 1.3fr 0.7fr 0.7fr;
+            gap: 10px;
+            padding: 12px 14px;
+        }
+        .table-header {
+            background: #0b1220;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .table-row { border-top: 1px solid var(--border); }
+        .footnote {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .note {
+            margin-top: 18px;
+            padding: 12px 14px;
+            border: 1px dashed #334155;
+            border-radius: 10px;
+            color: #cbd5e1;
+            background: rgba(2,6,23,0.5);
+        }
+        .highlight { color: var(--accent); font-weight: 600; }
+        canvas { max-width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Plano de investimento e distribuição de lucros</h1>
+            <h2>Empresa capta R$100.000 e promete 1% ao mês aos clientes. Estratégia visa ≥ 5% de retorno mensal.</h2>
+
+            <div class="metrics">
+                <div class="metric">
+                    <div class="label">Capital de clientes</div>
+                    <div class="value">R$ 100.000</div>
+                </div>
+                <div class="metric">
+                    <div class="label">Lucro alvo da estratégia (5%)</div>
+                    <div class="value">R$ 5.000</div>
+                </div>
+                <div class="metric">
+                    <div class="label">Pagamento aos clientes (1%)</div>
+                    <div class="value">R$ 1.000</div>
+                </div>
+            </div>
+
+            <div class="grid" style="margin-top: 18px;">
+                <div class="panel">
+                    <canvas id="investmentChart"></canvas>
+                    <div class="legend" id="legend"></div>
+                    <div class="note">
+                        <span class="highlight">Objetivo visual:</span> mostrar como os R$ 5.000 de lucro mensal são distribuídos entre as estratégias:
+                        Opções, ETF (BLK), Bitcoin, Cripto (BNB) e Daytrade USDBRL.
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="table">
+                        <div class="table-header">
+                            <div>Estratégia</div>
+                            <div>Percentual</div>
+                            <div>Valor (R$)</div>
+                        </div>
+                        <div id="rows"></div>
+                    </div>
+                    <div class="footnote">
+                        Observação: a promessa aos clientes é de 1% (R$1.000). Com retorno de 5% (R$5.000), sobra R$4.000 para reinvestimento/caixa após pagar os clientes.
+                    </div>
+                </div>
+            </div>
+
+            <div class="note">
+                Ajuste rápido: edite os percentuais no array <strong>distributionPercent</strong> no script abaixo.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parâmetros principais (você pode ajustar aqui)
+        const capitalClientes = 100000;
+        const retornoPrometidoClientes = 0.01; // 1%
+        const retornoEstrategia = 0.05; // 5% (mínimo)
+
+        // Lucros e pagamentos
+        const lucroMensal = capitalClientes * retornoEstrategia; // R$ 5.000
+        const pagamentoClientes = capitalClientes * retornoPrometidoClientes; // R$ 1.000
+        const sobraPosPagamento = lucroMensal - pagamentoClientes; // R$ 4.000
+
+        // Distribuição do lucro da estratégia (soma deve dar 100%)
+        // Exemplo: Opções 30%, ETF 20%, Bitcoin 20%, Cripto 10%, Daytrade 20% => total 100%
+        const labels = ['Opções', 'ETF (BLK)', 'Bitcoin', 'Cripto (BNB)', 'Daytrade USDBRL'];
+        const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+        const distributionPercent = [30, 20, 20, 10, 20];
+
+        // Calcula valores por estratégia com base no lucro total (R$5.000)
+        const values = distributionPercent.map(p => Math.round(lucroMensal * (p / 100)));
+
+        // Renderiza tabela de distribuição
+        function renderTable() {
+            const rowsEl = document.getElementById('rows');
+            rowsEl.innerHTML = '';
+            labels.forEach((label, i) => {
+                const row = document.createElement('div');
+                row.className = 'table-row';
+                const val = values[i];
+                row.innerHTML = `
+                    <div>${label}</div>
+                    <div>${distributionPercent[i]}%</div>
+                    <div>R$ ${val.toLocaleString('pt-BR')}</div>
+                `;
+                rowsEl.appendChild(row);
+            });
+        }
+
+        // Renderiza legenda com swatches
+        function renderLegend() {
+            const legendEl = document.getElementById('legend');
+            legendEl.innerHTML = '';
+            labels.forEach((label, i) => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <span class="swatch" style="background:${colors[i]}"></span>
+                    <span>${label} — ${distributionPercent[i]}% (R$ ${values[i].toLocaleString('pt-BR')})</span>
+                `;
+                legendEl.appendChild(item);
+            });
+        }
+
+        // Gráfico doughnut
+        const ctx = document.getElementById('investmentChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Distribuição do Lucro Mensal',
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: '#0b1220',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '60%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const percent = distributionPercent[context.dataIndex];
+                                return `${label}: ${percent}% — R$ ${value.toLocaleString('pt-BR')}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        renderTable();
+        renderLegend();
+    </script>
+</body>
+</html>
